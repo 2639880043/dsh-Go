@@ -232,7 +232,9 @@ Future<Object?> _handle(Ref ref, MethodCall call) async {
       }
       return null;
     case 'abort':
-      if (ref.read(chatConsoleProvider).bound == 'direct') {
+      final sessions = ref.read(sessionsProvider).value ?? const <SessionSummary>[];
+      final bound = ref.read(chatConsoleProvider).bound;
+      if (bound == 'direct' || (bound == null && sessions.isEmpty)) {
         ref.read(rainChatProvider.notifier).abort();
         return null;
       }
