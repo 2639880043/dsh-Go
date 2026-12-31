@@ -20,6 +20,7 @@ class RainMessage {
   String role;
   String text;
   String? note;
+  String? reasoning;
   List<Map<String, dynamic>>? toolCalls;
   String? toolCallId;
 }
@@ -47,6 +48,7 @@ class RainChatController extends Notifier<RainChatState> {
   HttpClient? _client;
   StreamSubscription<String>? _sub;
   bool _cancelled = false;
+  int _lastThinkTick = 0;
   Map<String, String> _cfg = const {};
 
   @override
@@ -290,6 +292,7 @@ class RainChatController extends Notifier<RainChatState> {
 
     final toolCalls = <int, Map<String, dynamic>>{};
     var pending = '';
+    _lastThinkTick = 0;
     await for (final chunk in resp.transform(utf8.decoder)) {
       pending += chunk;
       while (true) {
@@ -313,8 +316,18 @@ class RainChatController extends Notifier<RainChatState> {
         if (delta == null) continue;
         final content = delta['content'];
         if (content is String && content.isNotEmpty) {
+          if (bubble.note != null) bubble.note = null;
           bubble.text += content;
           _emit();
+        }
+        final think = delta['reasoning_content'];
+        if (think is String && think.isNotEmpty) {
+          bubble.reasoning = (bubble.reasoning ?? '') + think;
+          if (bubble.text.isEmpty && (bubble.reasoning!.length ~/ 40) != _lastThinkTick) {
+            _lastThinkTick = bubble.reasoning!.length ~/ 40;
+            bubble.note = '思考中 ${bubble.reasoning!.length} 字';
+            _emit();
+          }
         }
         final calls = delta['tool_calls'];
         if (calls is List) {
