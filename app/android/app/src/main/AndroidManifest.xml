@@ -368,6 +368,27 @@
                 android:value="Shows the user's floating assistant pet while their remote agent session runs" />
         </service>
 
+        <!-- Floating chat console: beacon + panel over other apps (chatconsole/ChatConsoleService.kt). -->
+        <service
+            android:name=".chatconsole.ChatConsoleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating chat console: keeps the local AI session reachable from a window over other apps" />
+        </service>
+
+        <!-- Transparent trampoline for the photo/video/file pickers (chatconsole/ChatConsoleAttach.kt). -->
+        <activity
+            android:name=".chatconsole.ChatConsolePickActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
         <!-- Keeps an active voice call running in the background (speech/VoiceCallService.kt). -->
         <service
             android:name=".speech.VoiceCallService"
