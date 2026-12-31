@@ -91,6 +91,19 @@ object DshFlutterEngine {
                     else -> result.notImplemented()
                 }
             }
+            // Floating chat console: native windows in, Dart brain out (see chatconsole/ChatConsoleNative.kt).
+            MethodChannel(
+                engine.dartExecutor.binaryMessenger, "dsh/chat_console",
+            ).let { console ->
+                io.github.ccch1mneyyy.dsh_app.chatconsole.ChatConsoleNative.emit = { method, args ->
+                    console.invokeMethod(method, args)
+                }
+                console.setMethodCallHandler { call, result ->
+                    io.github.ccch1mneyyy.dsh_app.chatconsole.ChatConsoleNative.dispatch(
+                        appContext, call.method, call.arguments,
+                    ) { result.success(it) }
+                }
+            }
             engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
             cache.put(ENGINE_ID, engine)
         }
