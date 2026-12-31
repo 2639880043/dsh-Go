@@ -389,6 +389,17 @@
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
 
+        <!-- Console settings: endpoint / key / model + the Alpine install (chatconsole/ChatConsoleConfigActivity.kt). -->
+        <activity
+            android:name=".chatconsole.ChatConsoleConfigActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="stateVisible|adjustResize"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
         <!-- Keeps an active voice call running in the background (speech/VoiceCallService.kt). -->
         <service
             android:name=".speech.VoiceCallService"
