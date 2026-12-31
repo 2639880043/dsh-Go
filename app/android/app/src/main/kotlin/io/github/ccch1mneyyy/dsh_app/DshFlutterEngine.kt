@@ -104,6 +104,14 @@ object DshFlutterEngine {
                     ) { result.success(it) }
                 }
             }
+            // Local sandbox for the console's direct chat: Alpine + PRoot, same shape as RainShell.
+            MethodChannel(
+                engine.dartExecutor.binaryMessenger, "dsh/rain",
+            ).setMethodCallHandler { call, result ->
+                io.github.ccch1mneyyy.dsh_app.chatconsole.RainShell.dispatch(
+                    appContext, call.method, call.arguments,
+                ) { result.success(it) }
+            }
             engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
             cache.put(ENGINE_ID, engine)
         }
