@@ -17,6 +17,7 @@ import '../state/hosts_state.dart';
 import '../state/notify_state.dart' show agentActivityProvider;
 import '../state/sessions_state.dart';
 import 'chat_console_channel.dart';
+import 'rain_chat.dart';
 
 /// What the console itself remembers: the bound target key and the last problem.
 class ChatConsoleState {
@@ -102,10 +103,19 @@ final chatConsoleSnapshotProvider = Provider<Map<String, Object?>>((ref) {
   final console = ref.watch(chatConsoleProvider);
   final sessions = ref.watch(sessionsProvider).value ?? const <SessionSummary>[];
   final host = ref.watch(activeHostProvider);
-  final sessionId = _sessionIdFor(console.bound, activity, sessions);
+  final rain = ref.watch(rainChatProvider);
+  final direct = console.bound == 'direct' || (console.bound == null && sessions.isEmpty);
+  final sessionId = direct ? null : _sessionIdFor(console.bound, activity, sessions);
   final chat = sessionId == null ? null : ref.watch(chatProvider(sessionId));
 
   final targets = <Map<String, Object?>>[
+    {
+      'key': 'direct',
+      'title': '本机直连 AI',
+      'subtitle': rain.ready ? 'PRoot Alpine · 工具已就绪' : '长按悬浮球设置接口',
+      'running': rain.running,
+      'host': host.encode(),
+    },
     for (final s in sessions.take(30))
       {
         'key': 'session:${s.sessionId}',
@@ -119,20 +129,36 @@ final chatConsoleSnapshotProvider = Provider<Map<String, Object?>>((ref) {
 
   final lines = <Map<String, Object?>>[];
   var streaming = false;
-  if (chat != null) {
+  if (direct) {
+    for (final m in rain.messages) {
+      if (m.role == 'tool') {
+        lines.add({'role': 'assistant', 'text': '⚙ ${m.note ?? '工具'}', 'note': '运行中'});
+        continue;
+      }
+      final text = m.text.trim();
+      if (text.isEmpty && m.note == null) continue;
+      lines.add({
+        'role': m.role == 'user' ? 'user' : 'assistant',
+        'text': text.isEmpty ? (m.note ?? '') : text,
+        if (m.note != null) 'note': m.note,
+      });
+    }
+    if (lines.length > _maxLines) lines.removeRange(0, lines.length - _maxLines);
+    streaming = rain.running;
+  } else if (chat != null) {
     for (final item in chat.items) {
       if (item is AssistantChatItem && item.streaming) streaming = true;
     }
     _appendLines(chat, lines);
   }
 
-  final running = activity?.running == true || chat?.running == true || streaming;
-  final problem = console.problem ?? chat?.error;
+  final running = activity?.running == true || chat?.running == true || streaming || rain.running;
+  final problem = console.problem ?? chat?.error ?? (direct ? rain.error : null);
 
   return {
     'aiRunning': running,
     'streaming': streaming,
-    'bound': console.bound ?? (sessionId == null ? null : 'session:$sessionId'),
+    'bound': console.bound ?? (direct ? 'direct' : (sessionId == null ? null : 'session:$sessionId')),
     'targets': targets,
     'lines': lines,
     if (problem != null) 'problem': problem.length > 100 ? problem.substring(0, 100) : problem,
@@ -171,6 +197,17 @@ Future<Object?> _send(Ref ref, Object? raw) async {
   }
   if (text.isEmpty && attachments.isEmpty) return null;
 
+  final console = ref.read(chatConsoleProvider);
+  final sessions = ref.read(sessionsProvider).value ?? const <SessionSummary>[];
+  if (console.bound == 'direct' || (console.bound == null && sessions.isEmpty)) {
+    ref.read(chatConsoleProvider.notifier).problem(null);
+    final ok = await ref.read(rainChatProvider.notifier).send(text.isEmpty ? '[附件]' : text);
+    if (!ok && ref.mounted) {
+      ref.read(chatConsoleProvider.notifier).problem(ref.read(rainChatProvider).error ?? '发送失败');
+    }
+    return {'sent': ok, 'sessionId': 'direct'};
+  }
+
   final id = _currentSessionId(ref);
   if (id == null) {
     ref.read(chatConsoleProvider.notifier).problem('没有可用的会话');
@@ -195,6 +232,10 @@ Future<Object?> _handle(Ref ref, MethodCall call) async {
       }
       return null;
     case 'abort':
+      if (ref.read(chatConsoleProvider).bound == 'direct') {
+        ref.read(rainChatProvider.notifier).abort();
+        return null;
+      }
       final id = _currentSessionId(ref);
       if (id == null) return null;
       try {
