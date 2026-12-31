@@ -25,13 +25,20 @@ class RainMessage {
 }
 
 class RainChatState {
-  RainChatState({List<RainMessage>? messages, this.running = false, this.error, this.ready = false});
+  RainChatState({List<RainMessage>? messages, this.running = false, this.error, this.ready = false})
+      : messages = messages ?? [];
   final List<RainMessage> messages;
   final bool running;
   final String? error;
 
   /// True once an endpoint + key + model are configured.
   final bool ready;
+}
+
+class _RoundResult {
+  _RoundResult(this.content, this.toolCalls);
+  final String content;
+  final List<Map<String, dynamic>>? toolCalls;
 }
 
 final rainChatProvider = NotifierProvider<RainChatController, RainChatState>(RainChatController.new);
@@ -252,12 +259,6 @@ class RainChatController extends Notifier<RainChatState> {
       state = RainChatState(messages: state.messages, running: false, error: '$e', ready: true);
       return false;
     }
-  }
-
-  class _RoundResult {
-    _RoundResult(this.content, this.toolCalls);
-    final String content;
-    final List<Map<String, dynamic>>? toolCalls;
   }
 
   Future<_RoundResult> _round() async {
