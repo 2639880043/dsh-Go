@@ -40,7 +40,7 @@ object RainShell {
             "model" to (p.getString("rain_model", "") ?: ""),
             "key" to (p.getString("rain_key", "") ?: ""),
             "hasKey" to ((p.getString("rain_key", "") ?: "").isNotEmpty()),
-            "installed" to proot(ctx).exists() && File(rootfs(ctx), "bin/sh").exists(),
+            "installed" to (proot(ctx).exists() && File(rootfs(ctx), "bin/sh").exists()),
             "busy" to busy,
             "root" to (File("/system/bin/su").exists() || File("/system/xbin/su").exists()),
         )
@@ -165,7 +165,7 @@ object RainShell {
                 proc.waitFor(2, TimeUnit.SECONDS)
                 proc.destroyForcibly()
                 reader.join(500)
-                return mapOf("exit" to -2, "output" to (synchronized(buf) { buf.toString() } + "\n[超时]")
+                return mapOf("exit" to -2, "output" to (synchronized(buf) { buf.toString() } + "\n[超时]"))
             }
             reader.join(1000)
             val out = synchronized(buf) { buf.toString() }
