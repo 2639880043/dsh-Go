@@ -14,6 +14,7 @@ import 'companion/companion_state.dart' show companionPhoneSessionsBridgeProvide
 import 'desktop/ui/mac_window_insets.dart';
 import 'state/phone_operator_state.dart' show phoneOperatorBridgeProvider;
 import 'pets/pet_overlay_bridge.dart' show petOverlayBridgeProvider;
+import 'chatconsole/chat_console_bridge.dart' show chatConsoleBridgeProvider;
 import 'pets/pet_sheets.dart';
 import 'l10n/l10n.dart';
 import 'performance/performance_state.dart';
@@ -278,6 +279,10 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
     }
     if (ref.watch(companionResidencyProvider.select((s) => s.enabled))) {
       ref.watch(petOverlayBridgeProvider);
+    }
+    // 悬浮聊天台 (dsh/chat_console): beacon + panel over other apps.
+    if (Platform.isAndroid) {
+      ref.watch(chatConsoleBridgeProvider);
     }
     // 刷新率设置改动时告诉原生;setMode 对同一个值不做任何事。
     unawaited(RefreshRateService.instance.setMode(ref.watch(performancePrefsProvider.select((p) => p.refreshRate))));
