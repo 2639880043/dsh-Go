@@ -40,8 +40,10 @@ class ChatConsoleOverlay(private val context: Context) {
     fun sync(snap: ConsoleSnapshot) {
         snapshot = snap
         if (!attached) return
-        val show = snap.aiRunning || snap.streaming || snap.lines.isNotEmpty() || snap.targets.isNotEmpty()
-        if (show) ensureBeacon() else removeBeacon()
+        // The ball stays out whenever the console is on; it only gets brighter when the
+        // agent is running. Gating it on a non-empty snapshot made it invisible before
+        // the first session had loaded, which is exactly when the user looks for it.
+        ensureBeacon()
         beacon?.setRunning(snap.aiRunning || snap.streaming)
         panel?.render(snap)
     }
@@ -87,6 +89,7 @@ class ChatConsoleOverlay(private val context: Context) {
             beaconLp = lp
             b.start()
             b.appear()
+            Log.i(TAG, "beacon attached at ${lp.x},${lp.y}")
         } catch (e: Exception) {
             Log.w(TAG, "beacon refused by the window manager", e)
         }
