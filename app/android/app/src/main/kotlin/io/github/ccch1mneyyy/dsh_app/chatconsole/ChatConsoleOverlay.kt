@@ -1,8 +1,10 @@
 package io.github.ccch1mneyyy.dsh_app.chatconsole
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
@@ -114,6 +116,7 @@ class ChatConsoleOverlay(private val context: Context) {
         private var startX = 0
         private var startY = 0
         private var moved = false
+        private var downAt = 0L
 
         override fun onTouch(v: View, e: MotionEvent): Boolean {
             return when (e.actionMasked) {
@@ -121,6 +124,7 @@ class ChatConsoleOverlay(private val context: Context) {
                     downX = e.rawX; downY = e.rawY
                     startX = lp.x; startY = lp.y
                     moved = false
+                    downAt = SystemClock.uptimeMillis()
                     view.animate().scaleX(1.08f).scaleY(1.08f).setDuration(90).start()
                     true
                 }
@@ -140,6 +144,8 @@ class ChatConsoleOverlay(private val context: Context) {
                         store.x = lp.x
                         store.y = lp.y
                         movePanelBeside(lp)
+                    } else if (SystemClock.uptimeMillis() - downAt > 600L) {
+                        openSettings()
                     } else {
                         onTap(expanded)
                     }
@@ -147,6 +153,18 @@ class ChatConsoleOverlay(private val context: Context) {
                 }
                 else -> false
             }
+        }
+    }
+
+    /** Long press on the beacon: the endpoint / key / model dialog + Alpine install. */
+    private fun openSettings() {
+        try {
+            val intent = Intent(context, ChatConsoleConfigActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            Log.w(TAG, "settings refused", e)
         }
     }
 
